@@ -1,0 +1,478 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Cuban Project — Center Wall · Connected in Scarcity</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400;1,700&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  html, body { margin: 0; padding: 0; background: #000; height: 100%; overflow: hidden; }
+  #root { position: fixed; inset: 0; }
+</style>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel" src="animations.jsx"></script>
+<script type="text/babel" src="wall-tokens.jsx"></script>
+
+<!-- Components whose absolute coords already fit a 2715-wide column. -->
+<script type="text/babel" src="etecsa-stats.jsx"></script>
+<script type="text/babel" src="internet-problem-right.jsx"></script>
+<script type="text/babel" src="peraza-profile.jsx"></script>
+<script type="text/babel" src="peraza-bubble-chart.jsx"></script>
+<script type="text/babel" src="peraza-narrative-right.jsx"></script>
+
+<script type="text/babel">
+const CW_TWEAKS = /*EDITMODE-BEGIN*/{
+  "loopDuration": 30,
+  "showSlotGuides": false,
+  "showWallTitle": true,
+  "embedVideo": true
+}/*EDITMODE-END*/;
+
+const WALL_W_C = 13578;
+const WALL_H_C = 1200;
+const FIFTH = WALL_W_C / 5; // 2715.6
+
+// Slot x-offsets — each fifth of the wall.
+const S1 = 0;
+const S2 = FIFTH * 1;
+const S3 = FIFTH * 2;   // middle plank: hotspot photo + title
+const S4 = FIFTH * 3;   // youtube embed
+const S5 = FIFTH * 4;   // arcgis open
+
+// ── Atmosphere ────────────────────────────────────────────────────────────
+function WallAtmosphere() {
+  const t = useTime();
+  return (
+    <>
+      <div style={{
+        position: 'absolute', inset: 0,
+        background: `radial-gradient(ellipse at 50% 50%, rgba(30,28,22,0.5) 0%, ${BG} 75%)`,
+      }} />
+      <div style={{
+        position: 'absolute', inset: 0,
+        backgroundImage: `radial-gradient(circle at ${30 + Math.sin(t * 0.1) * 4}% 40%, rgba(212,166,86,0.022) 0%, transparent 45%),
+                          radial-gradient(circle at ${70 - Math.cos(t * 0.12) * 3}% 60%, rgba(212,166,86,0.018) 0%, transparent 45%)`,
+      }} />
+      <div style={{
+        position: 'absolute', inset: 0,
+        background: 'linear-gradient(90deg, rgba(0,0,0,0.35) 0%, transparent 6%, transparent 94%, rgba(0,0,0,0.35) 100%)',
+        pointerEvents: 'none',
+      }} />
+    </>
+  );
+}
+
+// Slot wrapper — children keep their local 0-origin coords inside the slot.
+function Slot({ x, w, children }) {
+  return (
+    <div style={{
+      position: 'absolute',
+      left: x, top: 0,
+      width: w, height: WALL_H_C,
+      overflow: 'hidden',
+    }}>
+      {children}
+    </div>
+  );
+}
+
+// ── Rails + guides + credit ────────────────────────────────────────────────
+function Rails() {
+  const y1 = 28, y2 = WALL_H_C - 28;
+  return (
+    <>
+      <div style={{ position: 'absolute', left: 0, top: y1, width: WALL_W_C, height: 1, background: GOLD }} />
+      <div style={{ position: 'absolute', left: 0, top: y1 + 7, width: WALL_W_C, height: 1, background: GOLD_FAINT }} />
+      <div style={{ position: 'absolute', left: 0, top: y2 - 7, width: WALL_W_C, height: 1, background: GOLD_FAINT }} />
+      <div style={{ position: 'absolute', left: 0, top: y2, width: WALL_W_C, height: 1, background: GOLD }} />
+    </>
+  );
+}
+
+function SlotGuides({ show }) {
+  if (!show) return null;
+  const xs = [S2, S4, S5]; // no divider between Peraza narrative and photo trio
+  return (
+    <>
+      {xs.map((x, i) => (
+        <div key={i} style={{
+          position: 'absolute',
+          left: x - 0.5, top: 140, bottom: 80,
+          width: 1, background: GOLD_FAINT, zIndex: 5,
+        }} />
+      ))}
+    </>
+  );
+}
+
+function Credit() {
+  return (
+    <div style={{
+      position: 'absolute', left: 0, right: 0, bottom: 4,
+      textAlign: 'center',
+      fontFamily: SANS, fontStyle: 'italic', fontSize: 13,
+      fontWeight: 300,
+      color: MUTED, opacity: 0.6,
+      letterSpacing: '0.05em',
+    }}>
+      <span style={{ color: GOLD, fontStyle: 'normal', fontWeight: 700, marginRight: 8 }}>*</span>
+      Materials for the Cuban Digital Art Project were researched, gathered, and managed by Dr. Karina Lissette Cespedes and John Venecek.
+    </div>
+  );
+}
+
+// ── Wall title — sits over the middle plank near the top ─────────────────
+function WallTitle({ show }) {
+  if (!show) return null;
+  const TITLE_W = 2400;
+  return (
+    <div style={{
+      position: 'absolute',
+      left: (WALL_W_C - TITLE_W) / 2,
+      top: 90,
+      width: TITLE_W,
+      textAlign: 'center',
+      pointerEvents: 'none',
+      zIndex: 20,
+    }}>
+      <div style={{
+        fontFamily: SERIF, fontSize: 96, fontWeight: 700,
+        fontStyle: 'italic',
+        color: CREAM, lineHeight: 1.02,
+        letterSpacing: '-0.005em',
+        textShadow: '0 4px 40px rgba(0,0,0,0.9)',
+      }}>
+        Connected in <span style={{ color: GOLD }}>Scarcity</span>
+      </div>
+      <div style={{
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+        gap: 14, marginTop: 30,
+      }}>
+        <div style={{ height: 1, width: 220, background: GOLD }} />
+        <div style={{ width: 9, height: 9, background: GOLD, transform: 'rotate(45deg)' }} />
+        <div style={{ height: 1, width: 220, background: GOLD }} />
+      </div>
+    </div>
+  );
+}
+
+// ── Hotspot photos — three square images in a row, centered in slot 3 ──
+function HotspotPhotoLarge() {
+  const gap = 40;
+  const sidePad = 80; // match VideoSlot padding on the right — symmetric breathing room
+  // Size photos so they fit vertically under the wall title + leave room for caption.
+  // frameTop=340, caption needs ~70 below, wall bottom rail ~1172 → max frameSize ≈ 760
+  const widthBased = Math.floor((FIFTH - sidePad * 2 - gap * 2) / 3);
+  const heightBased = 1172 - 290 - 70;
+  const frameSize = Math.min(widthBased, heightBased);
+  const totalW = frameSize * 3 + gap * 2;
+  const leftPad = (FIFTH - totalW) / 2;
+  const frameTop = 290;
+  const photos = [
+    { src: 'refs/villa-hotspot.jpg',    caption: 'Villa Panamericana' },
+    { src: 'refs/rampa-hotspot.jpg',    caption: 'La Rampa' },
+    { src: 'refs/marianao-hotspot.jpg', caption: 'Marianao' },
+  ];
+  return (
+    <div style={{ position: 'absolute', left: 0, top: 0, width: FIFTH, height: WALL_H_C }}>
+      {photos.map((p, i) => {
+        const x = leftPad + i * (frameSize + gap);
+        return (
+          <React.Fragment key={p.src}>
+            <div style={{
+              position: 'absolute',
+              left: x, top: frameTop,
+              width: frameSize, height: frameSize,
+              border: `1px solid ${GOLD_FAINT}`,
+              overflow: 'hidden',
+              boxShadow: `0 0 50px rgba(0,0,0,0.6)`,
+            }}>
+              <img src={p.src} alt={`WiFi hotspot — ${p.caption}, Havana`}
+                style={{
+                  width: '100%', height: '100%',
+                  objectFit: 'cover',
+                  filter: 'saturate(0.92) brightness(0.9) contrast(1.02)',
+                }}
+              />
+            </div>
+            <div style={{
+              position: 'absolute',
+              left: x, width: frameSize,
+              top: frameTop + frameSize + 22,
+              textAlign: 'center',
+              fontFamily: SERIF, fontStyle: 'italic', fontSize: 22,
+              color: MUTED, letterSpacing: '0.04em',
+            }}>
+              {p.caption} <span style={{ margin: '0 10px', opacity: 0.5 }}>·</span> Havana
+            </div>
+          </React.Fragment>
+        );
+      })}
+    </div>
+  );
+}
+
+// ── Video embed slot ──────────────────────────────────────────────────────
+// Set VIDEO_SRC to a local file path (e.g. "refs/peraza.mp4") OR
+// set VIMEO_ID to a Vimeo video ID (e.g. "1184645374") for iframe embed.
+const VIDEO_SRC = ""; // e.g. "refs/peraza.mp4"
+const VIMEO_ID = "1184645374"; // Vimeo video id — https://vimeo.com/1184645374
+
+function VideoSlotLocal() {
+  const padX = 80, padY = 100;
+  const captionH = 160; // title block ABOVE video
+  const availH = WALL_H_C - padY * 2 - captionH;
+  // Make frame 16:9 so Vimeo fills edge-to-edge (no black bars).
+  // Cap to available width; pick the smaller constraint.
+  const maxW = FIFTH - padX * 2;
+  const w = Math.min(maxW, Math.round(availH * 16 / 9));
+  const h = Math.round(w * 9 / 16);
+  const frameLeft = (FIFTH - w) / 2; // center horizontally
+  const captionTop = padY;
+  const frameTop = captionTop + captionH;
+  const vimeoSrc = VIMEO_ID
+    ? `https://player.vimeo.com/video/${VIMEO_ID}?autoplay=1&loop=1&muted=1&autopause=0&controls=1`
+    : null;
+  return (
+    <div style={{ position: 'absolute', left: 0, top: 0, width: FIFTH, height: WALL_H_C }}>
+      {/* Caption ABOVE video */}
+      <div style={{
+        position: 'absolute',
+        left: frameLeft, top: captionTop,
+        width: w,
+        textAlign: 'center',
+        fontFamily: SANS,
+      }}>
+        <div style={{
+          fontSize: 14, fontWeight: 600,
+          letterSpacing: '0.4em', color: GOLD,
+          textTransform: 'uppercase', marginBottom: 14,
+        }}>Artist Talk</div>
+        <div style={{
+          fontFamily: SERIF, fontSize: 34, fontWeight: 700,
+          color: CREAM, lineHeight: 1.15, letterSpacing: '-0.01em',
+          marginBottom: 10,
+        }}>Local Views at PAMM: Rodolfo Peraza</div>
+        <div style={{
+          fontFamily: SERIF, fontSize: 20, fontStyle: 'italic',
+          color: MUTED, letterSpacing: '0.05em',
+        }}>
+          Pérez Art Museum Miami <span style={{ margin: '0 10px', opacity: 0.5 }}>·</span> 2019
+        </div>
+      </div>
+
+      <div style={{
+        position: 'absolute', left: frameLeft, top: frameTop,
+        width: w, height: h,
+        border: `2px solid ${GOLD}`,
+        boxShadow: `0 0 50px rgba(0,0,0,0.6)`,
+        overflow: 'hidden', background: '#000',
+      }}>
+        <div style={{ position: 'absolute', inset: 12, border: `1px solid ${GOLD_FAINT}`, pointerEvents: 'none', zIndex: 2 }} />
+        {VIDEO_SRC ? (
+          <video src={VIDEO_SRC} autoPlay muted loop playsInline
+            style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
+        ) : vimeoSrc ? (
+          <iframe
+            src={vimeoSrc}
+            allow="autoplay; fullscreen; picture-in-picture"
+            allowFullScreen
+            frameBorder="0"
+            style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', border: 0 }}
+          />
+        ) : (
+          <VideoPlaceholder label="VIDEO" title={<>Drop Video<br/>Here</>} subtitle="Upload MP4 / WebM" />
+        )}
+      </div>
+    </div>
+  );
+}
+
+function VideoPlaceholder({ label, title, subtitle }) {
+  const t = useTime();
+  const pulse = 0.55 + 0.45 * Math.abs(Math.sin(t * 0.6));
+  return (
+    <>
+      <div style={{ position: 'absolute', top: 36, left: 36, fontFamily: MONO, fontSize: 16, color: GOLD, letterSpacing: '0.2em', padding: '10px 16px', border: `1px solid ${GOLD_DIM}` }}>{label}</div>
+      <div style={{ position: 'absolute', left: 0, right: 0, top: '50%', transform: 'translateY(-50%)', textAlign: 'center', padding: '0 80px' }}>
+        <div style={{
+          width: 120, height: 120, margin: '0 auto 38px', borderRadius: '50%',
+          border: `2px solid ${GOLD}`, display: 'flex',
+          alignItems: 'center', justifyContent: 'center', opacity: pulse,
+        }}>
+          <div style={{
+            width: 0, height: 0, marginLeft: 12,
+            borderLeft: `30px solid ${GOLD}`,
+            borderTop: '20px solid transparent',
+            borderBottom: '20px solid transparent',
+          }} />
+        </div>
+        <div style={{ fontFamily: SANS, fontSize: 20, fontWeight: 600, letterSpacing: '0.36em', color: GOLD, textTransform: 'uppercase', marginBottom: 22 }}>{subtitle}</div>
+        <div style={{ fontFamily: SERIF, fontSize: 78, fontWeight: 700, color: CREAM, lineHeight: 1.04 }}>{title}</div>
+      </div>
+    </>
+  );
+}
+
+// ── ArcGIS slot — fully blank. Plug-in mounts here. ─────────────────────
+function ArcGISSlot() { return null; }
+
+// ── Tweaks ────────────────────────────────────────────────────────────────
+function TweaksPanel({ tweaks, onChange }) {
+  const [visible, setVisible] = React.useState(false);
+  React.useEffect(() => {
+    const onMsg = (e) => {
+      if (e.data?.type === '__activate_edit_mode') setVisible(true);
+      else if (e.data?.type === '__deactivate_edit_mode') setVisible(false);
+    };
+    window.addEventListener('message', onMsg);
+    window.parent.postMessage({ type: '__edit_mode_available' }, '*');
+    return () => window.removeEventListener('message', onMsg);
+  }, []);
+  if (!visible) return null;
+  const setKey = (k, v) => {
+    onChange({ ...tweaks, [k]: v });
+    window.parent.postMessage({ type: '__edit_mode_set_keys', edits: { [k]: v } }, '*');
+  };
+  return (
+    <div style={{
+      position: 'fixed', right: 20, bottom: 80, width: 300,
+      background: 'rgba(15,17,20,0.95)',
+      border: '1px solid rgba(212,166,86,0.3)',
+      borderRadius: 8, padding: 20,
+      color: '#f0e6d2',
+      fontFamily: '"Inter", system-ui, sans-serif', fontSize: 13, zIndex: 1000,
+    }}>
+      <div style={{ fontFamily: '"Playfair Display", serif', fontSize: 18, marginBottom: 16, color: '#d4a656' }}>
+        Tweaks — Center Wall
+      </div>
+      <label style={{ display: 'block', marginBottom: 14 }}>
+        <div style={{ opacity: 0.7, marginBottom: 6 }}>Loop duration: {tweaks.loopDuration}s</div>
+        <input type="range" min="15" max="60" step="1"
+          value={tweaks.loopDuration}
+          onChange={e => setKey('loopDuration', parseInt(e.target.value))}
+          style={{ width: '100%' }} />
+      </label>
+      {[
+        ['showWallTitle',  'Wall title ("Connected in Scarcity")'],
+        ['showSlotGuides', 'Slot divider hairlines'],
+      ].map(([k, label]) => (
+        <label key={k} style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10, cursor: 'pointer' }}>
+          <input type="checkbox" checked={tweaks[k]}
+            onChange={e => setKey(k, e.target.checked)} />
+          <span style={{ opacity: 0.85 }}>{label}</span>
+        </label>
+      ))}
+      <div style={{ marginTop: 16, paddingTop: 12, borderTop: '1px solid rgba(212,166,86,0.15)', fontSize: 11, opacity: 0.5, fontFamily: '"JetBrains Mono", monospace' }}>
+        space: play/pause &middot; ← →: seek &middot; 0: restart
+      </div>
+    </div>
+  );
+}
+
+// ── App ───────────────────────────────────────────────────────────────────
+function App() {
+  const [tweaks, setTweaks] = React.useState(CW_TWEAKS);
+
+  return (
+    <div data-video-root data-screen-label="center-wall">
+      <Stage width={WALL_W_C} height={WALL_H_C}
+             duration={tweaks.loopDuration}
+             background={BG} persistKey="center-wall-v2">
+        <WallAtmosphere />
+        <Rails />
+        <SlotGuides show={tweaks.showSlotGuides} />
+
+        {/* ── LEFT HALF — five evenly-spaced assets across S1 + S2 ──────
+            Total span = 5430px (2 × FIFTH). Each asset gets a 1086-wide slot.
+            Centers: 543, 1629, 2715 (S2 start), 3801, 4887 */}
+        {(() => {
+          const SLOT_W = 1086;
+          // Render each native-sized asset centered within its SLOT_W column.
+          // Asset native widths: Internet 1358, ETECSA 1357, Profile 760, Chart 1000, Narrative 760.
+          const wrap = (nativeW, child, slotX) => (
+            <Slot x={slotX} w={SLOT_W}>
+              <div style={{
+                position: 'absolute',
+                left: (SLOT_W - nativeW) / 2, top: 0,
+                width: nativeW, height: WALL_H_C,
+              }}>
+                {child}
+              </div>
+            </Slot>
+          );
+
+          // Asset 1 — Internet Problem (native canvas expects it at left:1357 of a 2715 strip)
+          // Offset by -1357 so it renders from 0.
+          const internet = (
+            <div style={{ position: 'absolute', left: -1357, top: 0, width: 2715, height: WALL_H_C }}>
+              <InternetProblemNarrative />
+            </div>
+          );
+
+          // Asset 3–5 — Peraza trio. Each native component positions itself
+          // inside a 2715 canvas. Wrap each individually and offset so the
+          // intended component renders at x:0 of its wrapper.
+          const perazaProfile = (
+            <div style={{ position: 'absolute', left: 0, top: 0, width: 2715, height: WALL_H_C }}>
+              <PerazaProfile />
+            </div>
+          );
+          // Bubble chart is at left:780 in its native canvas.
+          const perazaChart = (
+            <div style={{ position: 'absolute', left: -780, top: 0, width: 2715, height: WALL_H_C }}>
+              <PerazaBubbleChart />
+            </div>
+          );
+          // Narrative is at left:1870 in its native canvas.
+          const perazaNarr = (
+            <div style={{ position: 'absolute', left: -1870, top: 0, width: 2715, height: WALL_H_C }}>
+              <HotspotWorkNarrative />
+            </div>
+          );
+
+          return (
+            <>
+              {wrap(1358, internet,      0)}
+              {wrap(1357, <EtecsaStats />, SLOT_W * 1)}
+              {wrap(760,  perazaProfile, SLOT_W * 2)}
+              {wrap(1000, perazaChart,   SLOT_W * 3)}
+              {wrap(760,  perazaNarr,    SLOT_W * 4)}
+            </>
+          );
+        })()}
+
+        {/* ── SLOT 3: Middle plank — hotspot photo + wall title ─────────── */}
+        <Slot x={S3} w={FIFTH}>
+          <HotspotPhotoLarge />
+        </Slot>
+
+        {/* ── SLOT 4: ArcGIS plug-in open space (map lives here) ───────── */}
+        <Slot x={S4} w={FIFTH}>
+          <ArcGISSlot />
+        </Slot>
+
+        {/* ── SLOT 5: YouTube embed ─────────────────────────────────────── */}
+        <Slot x={S5} w={FIFTH}>
+          <VideoSlotLocal />
+        </Slot>
+
+        <WallTitle show={tweaks.showWallTitle} />
+        <Credit />
+      </Stage>
+      <TweaksPanel tweaks={tweaks} onChange={setTweaks} />
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
